@@ -118,6 +118,12 @@ def mover(pid: int, p: Posicao):
     return {"ok": True}
 
 
+@app.delete("/api/projetos/{pid}/posicoes")
+def reorganizar(pid: int, modulo: str, branch: str = ""):
+    fluxo.limpar_posicoes(pid, modulo, branch)
+    return {"ok": True}
+
+
 @app.get("/api/projetos/{pid}/branches")
 def ver_branches(pid: int):
     return fluxo.resumo_branches(pid)

@@ -52,7 +52,8 @@ export function MapaTela({ projeto, branch }: Contexto) {
                   </p>
                   <Grafo key={`${modulo}-${branch}`} nome={`${projeto.nome}-${modulo}`} nos={mapa.dados.nos} ligacoes={mapa.dados.ligacoes}
                     escolhido={escolhido} onEscolher={setEscolhido}
-                    onMover={(id, x, y) => api(`${base}/posicao`, "PUT", { modulo, branch, no: id, x, y })} />
+                    onMover={(id, x, y) => api(`${base}/posicao`, "PUT", { modulo, branch, no: id, x, y })}
+                    onReorganizar={() => api(`${base}/posicoes?${q({ modulo, branch })}`, "DELETE").then(mapa.recarregar)} />
                 </>
               )}
             </section>

@@ -253,6 +253,15 @@ def salvar_posicao(identificador, modulo: str, branch: str, chave: str, x: float
             c.execute("update no set x=?, y=? where mapa_id=? and chave=?", (x, y, mapa["id"], chave))
 
 
+def limpar_posicoes(identificador, modulo: str, branch: str) -> None:
+    """Esquece as posições arrastadas: o mapa volta ao layout automático."""
+    p = projeto(identificador)
+    with db.conectar() as c:
+        mapa = _escolher_mapa(c, p, modulo, branch)
+        if mapa:
+            c.execute("update no set x=null, y=null where mapa_id=?", (mapa["id"],))
+
+
 def comparar(identificador, modulo: str, a: str, b: str) -> dict:
     """Une os dois mapas e marca cada item: novo, removido, mudou ou igual (de `a` para `b`)."""
     p = projeto(identificador)

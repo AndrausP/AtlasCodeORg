@@ -1,22 +1,23 @@
 import { useEffect, useState } from "react";
 import { Branch, Projeto, useBusca } from "./api";
-import { Aviso, Icone, Rosa, Vazio } from "./enfeites";
+import { Aviso, Icone, Logo, Vazio } from "./enfeites";
 import { Branches } from "./telas/Branches";
-import { Estudo } from "./telas/Estudo";
 import { Execucoes } from "./telas/Execucoes";
 import { Laboratorio } from "./telas/Laboratorio";
 import { MapaTela } from "./telas/Mapa";
 import { Projetos } from "./telas/Projetos";
-import { Tokens } from "./telas/Tokens";
 
 const TELAS = [
-  ["projetos", "Projetos"], ["mapa", "Mapa"], ["branches", "Branches"], ["estudo", "Estudo"],
-  ["tokens", "Tokens"], ["execucoes", "Execuções"], ["lab", "Laboratório"],
+  ["projetos", "Projetos"], ["mapa", "Mapa"], ["branches", "Branches"],
+  ["execucoes", "Execuções"], ["lab", "Laboratório"],
 ] as const;
 
 export type Contexto = { projeto: Projeto; branch: string };
 
-const telaDoEndereco = () => window.location.hash.replace("#/", "") || "projetos";
+const telaDoEndereco = () => {
+  const id = window.location.hash.replace("#/", "");
+  return TELAS.some(([t]) => t === id) ? id : "projetos";
+};
 
 export function App() {
   const [tela, setTela] = useState(telaDoEndereco);
@@ -40,14 +41,14 @@ export function App() {
     window.location.hash = `#/${destino}`;
   };
 
-  const precisaDeProjeto = !["projetos", "tokens", "lab"].includes(tela);
+  const precisaDeProjeto = !["projetos", "lab"].includes(tela);
   const ctx = projeto ? { projeto, branch } : null;
 
   return (
     <div className="casco">
       <nav className="lateral" aria-label="Telas">
         <a className="marca" href="#/projetos">
-          <Rosa tamanho={52} />
+          <Logo tamanho={34} />
           <span>Atlas</span>
         </a>
         {TELAS.map(([id, nome]) => (
@@ -96,9 +97,7 @@ export function App() {
           )}
           {tela === "mapa" && ctx && <MapaTela {...ctx} />}
           {tela === "branches" && ctx && <Branches {...ctx} />}
-          {tela === "estudo" && ctx && <Estudo {...ctx} />}
           {tela === "execucoes" && ctx && <Execucoes {...ctx} />}
-          {tela === "tokens" && <Tokens projeto={projeto} />}
           {tela === "lab" && <Laboratorio />}
         </main>
       </div>

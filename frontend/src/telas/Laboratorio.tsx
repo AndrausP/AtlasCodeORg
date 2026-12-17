@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api, numero, quando, useBusca } from "../api";
-import { Aviso, Rosa, Titulo } from "../enfeites";
+import { Aviso, Logo, Titulo } from "../enfeites";
 
 type Resultado = { modelo: string; erro: string; resposta: string; entrada: number; saida: number; segundos: number };
 type Painel = {
@@ -57,7 +57,7 @@ export function Laboratorio() {
         <button className="principal" disabled={rodando || !marcados.length || !pedido.trim()} onClick={rodar}>
           {rodando ? "Comparando…" : usaCota ? "Comparar usando minha cota" : "Comparar respostas"}
         </button>
-        {rodando && <Rosa tamanho={40} className="girando" />}
+        {rodando && <Logo tamanho={40} className="girando" />}
       </section>
 
       {!!resultados.length && <Respostas resultados={resultados} />}

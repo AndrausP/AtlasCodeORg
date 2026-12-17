@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { api, Projeto, useBusca } from "../api";
-import { Aviso, Copiar, Icone, Rosa, Titulo } from "../enfeites";
+import { Aviso, Copiar, Icone, Logo, Titulo } from "../enfeites";
 
 type Props = { lista: Projeto[]; abrir: (id: number) => void; recarregar: () => void };
 
@@ -51,7 +51,7 @@ export function Projetos({ lista, abrir, recarregar }: Props) {
       <div className="territorios">
         {lista.map((p) => (
           <article key={p.id} className="territorio moldura">
-            <Rosa tamanho={120} className="marca-dagua" />
+            <Logo tamanho={120} className="marca-dagua" />
             <h2>{p.nome}</h2>
             <p className="caminho">{p.caminho}</p>
             <dl>

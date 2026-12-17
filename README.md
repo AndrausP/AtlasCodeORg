@@ -14,6 +14,10 @@ Abre em http://127.0.0.1:8777. Na tela **Projetos** há um botão para criar um 
 
 Se o PowerShell recusar o script: `powershell -ExecutionPolicy Bypass -File .\iniciar.ps1`
 
+## Download pronto
+
+Em **Releases** há um `.zip` para Windows: extraia e abra `Atlas\Atlas.exe`. Não precisa instalar Python nem Node.
+
 ## Aplicativo de área de trabalho
 
 ```powershell
@@ -39,10 +43,14 @@ A tela **Projetos** mostra o comando pronto (`claude mcp add --scope user atlas 
 | Projetos | Registrar pastas. O Atlas só lê |
 | Mapa | Ver o fluxo, o código de cada ponto, as explicações |
 | Branches | Separar branches e comparar o que muda no fluxo |
-| Estudo | Desenhar de cabeça e revisar cards |
-| Tokens | Consumo do Claude Code neste computador |
 | Execuções | Passos, tempos e logs que o seu programa enviar |
 | Laboratório | Mesmo pedido em vários modelos |
+
+## Organograma
+
+No mapa, **Personalizar** muda a direção (vertical ou horizontal), o tipo de linha (curva, degrau, reta), o espaçamento, os detalhes dos blocos, os rótulos, a grade e o minimapa. A escolha fica salva neste computador. Arraste os blocos para ajustar à mão; **Reorganizar** volta ao layout automático.
+
+**Exportar** gera SVG, PNG, JSON ou Mermaid. **Tela cheia** abre o mapa sobre a janela inteira (Esc sai).
 
 ## O que o Atlas confere
 
@@ -57,7 +65,6 @@ A conferência é por texto. Ela não entende o programa como um compilador: cha
 - O servidor só escuta em `127.0.0.1`.
 - Os dados ficam em `dados/atlas.db` (no aplicativo, em `%LOCALAPPDATA%\Atlas\atlas.db`).
 - Arquivos como `.env` e certificados nunca são lidos.
-- Da tela Tokens, só números, modelo, data e pasta saem dos registros do Claude Code.
 - **O Claude Code envia ao provedor o código que ele lê.** Em projeto de trabalho, use só com autorização.
 - O Laboratório com modelos Claude gasta a sua cota.
 
