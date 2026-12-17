@@ -1,4 +1,7 @@
 import json
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -135,3 +138,112 @@ def test_api_so_atende_este_computador(loja):
 def test_registrar_pasta_de_usuario_e_recusado(loja):
     with pytest.raises(fluxo.ErroFluxo):
         fluxo.registrar_projeto("tudo", "~")
+
+
+# ---- Execuções: captura automática, relato, estatísticas ----
+
+CODIGO_MINI = '''def principal(n):
+    return somar(n) + 1
+
+
+def somar(n):
+    if n < 0:
+        raise ValueError("negativo")
+    return n
+
+
+def nunca_chamada():
+    return 0
+'''
+
+
+@pytest.fixture()
+def mini(tmp_path, monkeypatch):
+    """Projeto git de verdade com três funções mapeadas e um servidor do Atlas numa porta livre."""
+    import socket
+    import threading
+    import time
+    import uvicorn
+
+    monkeypatch.setenv("ATLAS_DB", str(tmp_path / "atlas.db"))
+    raiz = tmp_path / "mini-projeto"
+    (raiz / "mini").mkdir(parents=True)
+    (raiz / "mini" / "app.py").write_text(CODIGO_MINI, encoding="utf-8")
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
+    for comando in (["init", "-b", "main"], ["add", "."], ["commit", "-m", "inicio"]):
+        subprocess.run(git + comando, cwd=raiz, check=True, capture_output=True)
+    p = fluxo.registrar_projeto("Mini", str(raiz), "main")
+    no = lambda simbolo, titulo: {"id": f"mini/app.py#{simbolo}", "tipo": "logica", "titulo": titulo,
+                                  "arquivo": "mini/app.py", "simbolo": simbolo}
+    fluxo.salvar_fluxo(p["id"], {"modulo": "somar", "nos": [
+        no("principal", "Principal"), no("somar", "Somar"), no("nunca_chamada", "Nunca chamada")],
+        "ligacoes": [{"de": "mini/app.py#principal", "para": "mini/app.py#somar", "evidencia": "mini/app.py:2"}]})
+
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        porta = s.getsockname()[1]
+    servidor = uvicorn.Server(uvicorn.Config(api.app, host="127.0.0.1", port=porta, log_level="warning"))
+    threading.Thread(target=servidor.run, daemon=True).start()
+    while not servidor.started:
+        time.sleep(0.02)
+    yield {"projeto": p, "raiz": raiz, "url": f"http://127.0.0.1:{porta}", "pasta": tmp_path}
+    servidor.should_exit = True
+
+
+def rastrear(mini, valor: int):
+    pasta = mini["pasta"]
+    (pasta / f"driver{valor}.py").write_text(
+        f"import sys\nsys.path.insert(0, r'{mini['raiz']}')\nfrom mini import app\nprint(app.principal({valor}))\n",
+        encoding="utf-8")
+    return subprocess.run(
+        [sys.executable, str(Path(__file__).parents[1] / "atlas_rastro.py"), "--projeto", str(mini["projeto"]["id"]),
+         "--modulo", "somar", "--url", mini["url"], "--", str(pasta / f"driver{valor}.py")],
+        capture_output=True, text=True, timeout=60)
+
+
+def test_captura_automatica_registra_passos_na_ordem_com_falha_e_local(mini):
+    ok = rastrear(mini, 2)
+    assert ok.returncode == 0 and "3" in ok.stdout and "2 passos" in ok.stderr
+    quebrou = rastrear(mini, -1)
+    assert quebrou.returncode == 1 and "ValueError" in quebrou.stderr  # o erro do programa continua visível
+
+    lista = rastros.listar(mini["projeto"]["id"], "somar")
+    assert [e["status"] for e in lista] == ["erro", "ok"]
+    certo = rastros.detalhe(lista[1]["id"])["passos"]
+    assert [p["chave"] for p in certo] == ["mini/app.py#principal", "mini/app.py#somar"]
+    assert certo[0]["arquivo"] == "mini/app.py" and certo[0]["linha"] > 0
+
+    ruim = rastros.detalhe(lista[0]["id"])["passos"]
+    assert [p["status"] for p in ruim] == ["erro", "erro"]
+    assert "ValueError: negativo (mini/app.py:7)" in ruim[1]["log"]  # onde nasceu o erro
+    assert "veio de dentro" in ruim[0]["log"]
+
+
+def test_relato_aponta_onde_falhou_e_o_ultimo_passo_bom(mini):
+    with pytest.raises(fluxo.ErroFluxo, match="nenhuma execução"):
+        rastros.ultima(mini["projeto"]["id"])
+    rastrear(mini, -1)
+    texto = rastros.relato(rastros.ultima(mini["projeto"]["id"], so_erros=True))
+    assert "FALHOU" in texto and "ValueError: negativo" in texto and "mini/app.py" in texto
+
+
+def test_estatisticas_mostram_tempo_erro_e_codigo_que_nunca_rodou(mini):
+    rastrear(mini, 2)
+    rastrear(mini, 3)
+    rastrear(mini, -1)
+    e = rastros.estatisticas(mini["projeto"]["id"], "somar", "main")
+    somar = e["nos"]["mini/app.py#somar"]
+    assert e["execucoes"] == 3 and somar["chamadas"] == 3 and somar["erros"] == 1
+    assert somar["max_ms"] >= somar["p95_ms"] >= 0
+    assert e["nunca"] == ["mini/app.py#nunca_chamada"]
+    assert e["cobertura"] == {"total": 3, "executados": 2}
+
+
+def test_api_expoe_relato_estatisticas_e_comando_do_capturador(mini):
+    rastrear(mini, -1)
+    cliente = TestClient(api.app, base_url="http://127.0.0.1")
+    eid = cliente.get(f"/api/projetos/{mini['projeto']['id']}/execucoes").json()[0]["id"]
+    assert "Onde falhou" in cliente.get(f"/api/execucoes/{eid}/relato").json()["texto"]
+    est = cliente.get(f"/api/projetos/{mini['projeto']['id']}/estatisticas", params={"modulo": "somar"}).json()
+    assert est["nos"]["mini/app.py#somar"]["erros"] == 1
+    assert "atlas_rastro.py" in cliente.get("/api/conexao").json()["rastrear"]

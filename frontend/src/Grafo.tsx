@@ -3,7 +3,7 @@ import {
   Background, BackgroundVariant, Controls, Edge, Handle, MarkerType, MiniMap, Node, NodeProps, Position,
   ReactFlow, ReactFlowInstance, useNodesState,
 } from "@xyflow/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { Ligacao, No } from "./api";
 import { Icone, NOMES_TIPO } from "./enfeites";
 import { baixar, montarMermaid, montarSvg, Posicoes, svgParaPng } from "./exportar";
@@ -19,17 +19,22 @@ const SELOS: Record<string, string> = {
 const ESPACOS = { compacto: [18, 36], normal: [34, 70], amplo: [64, 130] } as const;
 const TIPO_LINHA = { curva: "default", degrau: "smoothstep", reta: "straight" } as const;
 
-type Dados = { no: No; aceso?: "ok" | "erro"; visual: Visual };
+/** Camada de análise sobre o mapa: intensidade de 0 a 1 e um texto curto; `frio` marca o que nunca rodou. */
+export type Marca = { nivel: number; rotulo: string; frio?: boolean };
+
+type Dados = { no: No; aceso?: "ok" | "erro"; marca?: Marca; visual: Visual };
 
 function Lugar({ data, selected }: NodeProps<Node<Dados>>) {
-  const { no, aceso, visual } = data;
+  const { no, aceso, marca, visual } = data;
   const vertical = visual.direcao === "TB";
   const situacao = no.diff && no.diff !== "igual" ? no.diff
     : no.estado === "mudou" || no.estado === "sumiu" ? no.estado : "";
   const semProva = no.verificado === 0;
   return (
     <div className={["lugar", `tipo-${no.tipo}`, situacao && `s-${situacao}`, semProva && "sem-prova",
-      aceso && `aceso-${aceso}`, selected && "escolhido"].filter(Boolean).join(" ")}>
+      aceso && `aceso-${aceso}`, marca && !marca.frio && "calor", marca?.frio && "frio",
+      selected && "escolhido"].filter(Boolean).join(" ")}
+      style={marca && !marca.frio ? { "--calor": marca.nivel } as CSSProperties : undefined}>
       <Handle type="target" position={vertical ? Position.Top : Position.Left} />
       <span className="medalha"><Icone nome={no.tipo} tamanho={22} /></span>
       <div className="lugar-texto">
@@ -38,6 +43,7 @@ function Lugar({ data, selected }: NodeProps<Node<Dados>>) {
           <small>{NOMES_TIPO[no.tipo]}{no.arquivo ? ` em ${no.arquivo.split("/").pop()}` : ""}</small>
         )}
         {situacao && <em>{SELOS[situacao]}</em>}
+        {marca && <em>{marca.rotulo}</em>}
       </div>
       <Handle type="source" position={vertical ? Position.Bottom : Position.Right} />
     </div>
@@ -69,6 +75,7 @@ type Props = {
   ligacoes: Ligacao[];
   escolhido?: string;
   aceso?: Map<string, "ok" | "erro">;
+  marca?: Map<string, Marca>;
   onEscolher?: (id: string) => void;
   onMover?: (id: string, x: number, y: number) => void;
   /** Esquece as posições arrastadas (ao trocar direção ou espaçamento, ou ao pedir). */
@@ -89,10 +96,10 @@ export function Grafo(p: Props) {
     setNodes(p.nos.map((no) => ({
       id: no.id, type: "lugar",
       position: no.x != null && no.y != null ? { x: no.x, y: no.y } : posicoes.get(no.id)!,
-      data: { no, aceso: p.aceso?.get(no.id), visual },
+      data: { no, aceso: p.aceso?.get(no.id), marca: p.marca?.get(no.id), visual },
       selected: no.id === p.escolhido,
     })));
-  }, [p.nos, p.aceso, p.escolhido, posicoes, visual, setNodes]);
+  }, [p.nos, p.aceso, p.marca, p.escolhido, posicoes, visual, setNodes]);
 
   // Refaz o enquadramento quando a área muda de tamanho (ex.: ao abrir a ficha).
   const quadro = useRef<HTMLDivElement>(null);

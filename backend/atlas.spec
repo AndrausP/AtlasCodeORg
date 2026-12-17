@@ -1,7 +1,7 @@
 # -*- mode: python -*-
 # Gera dois executáveis que dividem a mesma pasta: Atlas.exe (janela) e atlas-mcp.exe (console,
 # para o Claude Code). Uso: .\empacotar.ps1
-tela = [("../frontend/dist", "frontend/dist")]
+tela = [("../frontend/dist", "frontend/dist"), ("atlas_rastro.py", ".")]
 
 janela = Analysis(["desktop.py"], datas=tela, excludes=["pytest"])
 ponte = Analysis(["servidor_mcp.py"], excludes=["pytest", "webview"])

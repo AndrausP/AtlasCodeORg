@@ -184,6 +184,16 @@ def ver_execucao(eid: int):
     return rastros.detalhe(eid)
 
 
+@app.get("/api/execucoes/{eid}/relato")
+def ver_relato(eid: int):
+    return {"texto": rastros.relato(eid)}
+
+
+@app.get("/api/projetos/{pid}/estatisticas")
+def ver_estatisticas(pid: int, modulo: str, branch: str = ""):
+    return rastros.estatisticas(pid, modulo, branch)
+
+
 @app.get("/api/lab")
 def ver_lab():
     return {"modelos": lab.modelos(), "historico": lab.historico()}
@@ -199,7 +209,9 @@ if TELA.is_dir():
 
     @app.get("/")
     def inicio():
-        return FileResponse(TELA / "index.html")
+        # Sem cache: o index.html aponta para arquivos com hash novo a cada build; se a janela
+        # guardar o antigo, continua mostrando o design velho.
+        return FileResponse(TELA / "index.html", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/conexao")
@@ -207,6 +219,8 @@ def ver_conexao():
     """Comandos para ligar o Claude Code e um programa observado ao Atlas."""
     if db.EMPACOTADO:
         comando = f'"{Path(sys.executable).with_name("atlas-mcp.exe")}"'
+        rastreador = db.RAIZ / "atlas_rastro.py"
     else:
         comando = f'"{sys.executable}" "{db.RAIZ / "backend" / "servidor_mcp.py"}"'
-    return {"mcp": f"claude mcp add --scope user atlas -- {comando}"}
+        rastreador = db.RAIZ / "backend" / "atlas_rastro.py"
+    return {"mcp": f"claude mcp add --scope user atlas -- {comando}", "rastrear": f'python "{rastreador}"'}

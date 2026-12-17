@@ -187,6 +187,11 @@ summary { cursor: pointer; }
 .lugar.escolhido { border-color: var(--destaque); box-shadow: 0 0 0 1px var(--destaque); }
 .lugar.aceso-ok { border-color: var(--destaque); box-shadow: 0 0 0 1px var(--destaque); }
 .lugar.aceso-erro { border-style: dashed; border-color: var(--destaque); box-shadow: 0 0 0 1px var(--destaque); }
+.lugar.calor {
+  background: color-mix(in srgb, var(--texto) calc(var(--calor) * 30%), var(--mar));
+  border-color: color-mix(in srgb, var(--texto) calc(30% + var(--calor) * 70%), var(--forte));
+}
+.lugar.frio { opacity: .45; border-style: dotted; }
 .react-flow__handle { width: 7px; height: 7px; background: var(--texto); border: 1px solid var(--mar); }
 
 /* branches */
@@ -305,3 +310,26 @@ th { color: var(--nevoa); font-weight: 400; }
 .personalizar .rodape button { flex: 1; font-size: .8rem; }
 .personalizar p { font-size: .76rem; margin: 0; }
 .react-flow__minimap { background: var(--mar); border: 1px solid var(--linha); }
+
+/* Execuções: reprodução, ponto de falha, visões e estatísticas */
+.reproducao { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.reproducao input[type="range"] { flex: 1; min-width: 160px; accent-color: var(--destaque); }
+.reproducao .segmento { width: 150px; }
+.reproducao small, .visoes small { color: var(--nevoa); }
+.visoes { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.visoes .segmento { width: min(560px, 100%); }
+.filtros { display: flex; gap: .8rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.filtros .segmento { width: 300px; }
+.falha { border-color: var(--destaque); }
+.falha h2 { margin-top: 0; }
+.falha p { margin: .25rem 0; }
+.falha code { overflow-wrap: anywhere; white-space: pre-wrap; }
+.falha .acoes-falha { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: .6rem; }
+.trilha li { cursor: pointer; }
+.trilha li.agora { background: var(--alto); box-shadow: -3px 0 0 var(--destaque); }
+.trilha li.futuro { opacity: .35; }
+.estatisticas { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.estatisticas th, .estatisticas td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--linha); }
+.estatisticas th { color: var(--nevoa); font-weight: 400; }
+.estatisticas td.num, .estatisticas th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.nunca li { color: var(--nevoa); }

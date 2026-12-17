@@ -2,7 +2,7 @@
 from mcp.server.fastmcp import FastMCP
 from pydantic import BaseModel, Field
 
-from . import estudo, fluxo
+from . import estudo, fluxo, rastros
 
 mcp = FastMCP("atlas", instructions=(
     "Atlas guarda mapas de fluxo do código. Antes de desenhar, chame obter_contexto. "
@@ -57,6 +57,20 @@ def salvar_fluxo(projeto: str, modulo: str, nos: list[No], ligacoes: list[Ligaca
 def salvar_card(projeto: str, modulo: str, no: str, pergunta: str, resposta: str) -> dict:
     """Card de explicação de um nó: uma pergunta e uma resposta curta, em português simples."""
     return estudo.salvar_card(projeto, modulo, no, pergunta, resposta)
+
+
+@mcp.tool()
+def listar_execucoes(projeto: str, modulo: str = "") -> list[dict]:
+    """Execuções reais recentes do projeto (mais nova primeiro): id, nome, status, duração e tokens."""
+    return rastros.listar(projeto, modulo)
+
+
+@mcp.tool()
+def obter_execucao(projeto: str, execucao: int = 0, so_erros: bool = True) -> dict:
+    """Relato de uma execução real: onde falhou (arquivo:linha), o último passo bom e o passo a passo.
+    `execucao` 0 pega a mais recente do projeto; com `so_erros`, a mais recente que falhou."""
+    eid = execucao or rastros.ultima(projeto, so_erros)
+    return {"id": eid, "relato": rastros.relato(eid), "passos": rastros.detalhe(eid)["passos"]}
 
 
 if __name__ == "__main__":
